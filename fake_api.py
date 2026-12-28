@@ -7,7 +7,7 @@ Bookings live in memory, so restarting clears them.
 import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, PlainTextResponse
 from starlette.routing import Route
 
 ROOMS = {
@@ -15,6 +15,18 @@ ROOMS = {
     "shannon": {"id": "shannon", "name": "Shannon", "capacity": 8},
     "boyne": {"id": "boyne", "name": "Boyne", "capacity": 20},
 }
+
+SPRING_WORKSHOP_AGENDA = """# Spring workshop
+
+Tuesday 2 March 2027, Boyne room
+
+- 09:30 Welcome and coffee
+- 10:00 Planning the year ahead
+- 11:30 Customer stories
+- 12:30 Lunch
+- 13:30 Hands-on: building with Claude
+- 15:30 Wrap-up
+"""
 
 # Each booking is stored under (room_id, day, hour), so a slot can only be taken once.
 bookings: dict[tuple[str, str, int], str] = {}
@@ -69,9 +81,15 @@ async def list_bookings(request: Request) -> JSONResponse:
     return JSONResponse(result)
 
 
+async def spring_workshop_agenda(request: Request) -> PlainTextResponse:
+    """GET /agendas/spring-workshop"""
+    return PlainTextResponse(SPRING_WORKSHOP_AGENDA, media_type="text/markdown")
+
+
 app = Starlette(
     routes=[
         Route("/rooms/available", available_rooms),
+        Route("/agendas/spring-workshop", spring_workshop_agenda),
         Route("/bookings", list_bookings, methods=["GET"]),
         Route("/bookings", create_booking, methods=["POST"]),
     ]

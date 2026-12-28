@@ -111,6 +111,16 @@ async def book_room(
     return response.json()
 
 
+@mcp.resource("agenda://spring-workshop", mime_type="text/markdown")
+async def spring_workshop_agenda() -> str:
+    """The agenda for the spring workshop: date, room and session times."""
+    # Runs every time someone attaches it, so they always get the latest version.
+    async with httpx2.AsyncClient(base_url=API_URL) as api:
+        response = await api.get("/agendas/spring-workshop")
+        response.raise_for_status()
+        return response.text
+
+
 if __name__ == "__main__":
     # Uses stdio: Claude starts this file and talks to it through stdin/stdout,
     # so never print() here. It would corrupt the messages.
