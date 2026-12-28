@@ -1,5 +1,6 @@
 """The rooms MCP server: lets Claude use the booking system in fake_api.py."""
 
+import logging
 from datetime import date
 from typing import Annotated
 
@@ -12,10 +13,38 @@ from pydantic import Field
 API_URL = "http://127.0.0.1:9000"
 
 mcp = MCPServer("rooms")
+logger = logging.getLogger("rooms")
 
 # Input types shared by the tools. Claude reads each description.
 Day = Annotated[date, Field(description="Date as YYYY-MM-DD, for example 2027-03-02.")]
 Hour = Annotated[int, Field(ge=0, le=23, description="Start hour on a 24-hour clock (2 p.m. is 14).")]
+
+
+BOOKING_UNCERTAIN = (
+    "The booking may or may not have gone through. Do not retry. "
+    "Use list_bookings to check, or ask the person to check the booking system."
+)
+
+
+async def look_up(path: str, params: dict) -> list[dict]:
+    """Read from the booking API, turning failures into errors Claude can act on."""
+    try:
+        async with httpx2.AsyncClient(base_url=API_URL) as api:
+            response = await api.get(path, params=params)
+            response.raise_for_status()
+            return response.json()
+    except httpx2.RequestError:
+        logger.exception("Could not reach the booking API")
+        raise ToolError(
+            "The booking system can't be reached, so no rooms were checked. "
+            "Tell the person, and ask them to check that it is running."
+        )
+    except httpx2.HTTPStatusError:
+        logger.exception("The booking API returned an error")
+        raise ToolError(
+            "The booking system had a problem on its side, so no rooms were checked. "
+            "Changing the inputs won't help. Tell the person to try again later."
+        )
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -30,13 +59,10 @@ async def find_available_rooms(
     Returns each room's id, name and capacity. An empty list means nothing suitable is free.
     It checks one start hour at a time and knows nothing about equipment such as screens.
     """
-    async with httpx2.AsyncClient(base_url=API_URL) as api:
-        response = await api.get(
-            "/rooms/available",
-            params={"day": day.isoformat(), "hour": hour, "people": people},
-        )
-        response.raise_for_status()
-        return response.json()
+    return await look_up(
+        "/rooms/available",
+        {"day": day.isoformat(), "hour": hour, "people": people},
+    )
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -48,11 +74,7 @@ async def list_bookings(day: Day | None = None) -> list[dict]:
     To find a free room for a group, use find_available_rooms instead.
     It does not show who made a booking.
     """
-    params = {"day": day.isoformat()} if day else {}
-    async with httpx2.AsyncClient(base_url=API_URL) as api:
-        response = await api.get("/bookings", params=params)
-        response.raise_for_status()
-        return response.json()
+    return await look_up("/bookings", {"day": day.isoformat()} if day else {})
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
@@ -76,16 +98,16 @@ async def book_room(
             )
     except httpx2.RequestError:
         # We never got an answer, so we can't tell whether the room was booked.
-        raise ToolError(
-            "The booking may or may not have gone through. Do not retry. "
-            "Ask the person to check the booking system."
-        )
+        logger.exception("No answer from the booking API")
+        raise ToolError(BOOKING_UNCERTAIN)
 
     if response.status_code == 404:
         raise ToolError(f"No room has the ID '{room_id}'. Use find_available_rooms to get a valid room_id.")
     if response.status_code == 409:
         raise ToolError("That room is already booked at that time. Use find_available_rooms to pick another.")
-    response.raise_for_status()
+    if response.is_error:
+        logger.error("Booking failed with status %s", response.status_code)
+        raise ToolError(BOOKING_UNCERTAIN)
     return response.json()
 
 
