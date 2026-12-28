@@ -122,10 +122,10 @@ async def spring_workshop_agenda() -> str:
 
 
 @mcp.prompt()
-def book_team_meeting(day: str) -> str:
-    """Book the usual team meeting. Give the day as YYYY-MM-DD, for example 2027-03-01."""
+def book_team_meeting(day: str, time: str) -> str:
+    """Book a team meeting. Give the day and start time without extra spaces, for example 2027-03-01 14:00."""
     return (
-        f"Find a meeting room for 8 people on {day} at 10:00 and book it for one hour "
+        f"Find a meeting room for 8 people on {day} at {time} and book it for one hour "
         'with the title "Team meeting". If several rooms are free, choose the smallest one that fits. '
         "If none is free, don't book anything: tell me, and suggest another time that day."
     )
