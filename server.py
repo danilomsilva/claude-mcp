@@ -1,8 +1,12 @@
 """The rooms MCP server: lets Claude use the booking system in fake_api.py."""
 
 import logging
+import sqlite3
 import sys
+import uuid
+from contextlib import closing
 from datetime import date
+from pathlib import Path
 from typing import Annotated
 
 import httpx2
@@ -12,6 +16,9 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 API_URL = "http://127.0.0.1:9000"
+
+# Events are saved in a file, so they survive restarts and every copy of the server sees them.
+EVENTS_DB = Path(__file__).with_name("events.db")
 
 mcp = MCPServer("rooms")
 logger = logging.getLogger("rooms")
@@ -110,6 +117,61 @@ async def book_room(
         logger.error("Booking failed with status %s", response.status_code)
         raise ToolError(BOOKING_UNCERTAIN)
     return response.json()
+
+
+def open_events_db() -> sqlite3.Connection:
+    db = sqlite3.connect(EVENTS_DB)
+    db.execute("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, name TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS event_rooms (event_id TEXT, room_id TEXT, PRIMARY KEY (event_id, room_id))")
+    return db
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
+def create_event(name: Annotated[str, Field(min_length=1, description="The event's name.")]) -> dict:
+    """Create an event that can use several rooms, and return its event_id.
+
+    Pass the event_id to add_room to add rooms. The event starts with no rooms.
+    Events don't expire. This tool does not book any rooms.
+    """
+    event_id = str(uuid.uuid4())
+    with closing(open_events_db()) as db, db:
+        db.execute("INSERT INTO events VALUES (?, ?)", (event_id, name))
+    return {"event_id": event_id, "name": name}
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
+async def add_room(
+    event_id: Annotated[str, Field(description="The event_id from create_event or list_events.")],
+    room_id: Annotated[str, Field(description="The room's id, for example shannon.")],
+) -> dict:
+    """Add a room to an event's list of rooms.
+
+    Get the event_id from create_event, or from list_events if the event already exists.
+    This does not book the room: use book_room for that. It cannot remove a room.
+    """
+    room_ids = [room["id"] for room in await look_up("/bookings", {})]
+    if room_id not in room_ids:
+        raise ToolError(f"No room has the ID '{room_id}'. Use one of: {', '.join(room_ids)}.")
+    with closing(open_events_db()) as db, db:
+        if not db.execute("SELECT 1 FROM events WHERE id = ?", (event_id,)).fetchone():
+            raise ToolError(f"No event has the ID '{event_id}'. Use list_events to find the right event_id.")
+        db.execute("INSERT OR IGNORE INTO event_rooms VALUES (?, ?)", (event_id, room_id))
+    return {"event_id": event_id, "room_id": room_id}
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def list_events() -> list[dict]:
+    """List all events with their event_id, name and rooms.
+
+    Use this to find the event_id of an event created earlier, such as in another conversation.
+    """
+    with closing(open_events_db()) as db:
+        events = db.execute("SELECT id, name FROM events ORDER BY name").fetchall()
+        rooms = db.execute("SELECT event_id, room_id FROM event_rooms ORDER BY room_id").fetchall()
+    return [
+        {"event_id": id, "name": name, "rooms": [room for event, room in rooms if event == id]}
+        for id, name in events
+    ]
 
 
 @mcp.resource("agenda://spring-workshop", mime_type="text/markdown")
