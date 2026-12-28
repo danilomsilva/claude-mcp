@@ -13,14 +13,23 @@ API_URL = "http://127.0.0.1:9000"
 
 mcp = MCPServer("rooms")
 
+# Input types shared by the tools. Claude reads each description.
+Day = Annotated[date, Field(description="Date as YYYY-MM-DD, for example 2027-03-02.")]
+Hour = Annotated[int, Field(ge=0, le=23, description="Start hour on a 24-hour clock (2 p.m. is 14).")]
+
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 async def find_available_rooms(
-    day: date,
-    hour: Annotated[int, Field(ge=0, le=23)],
-    people: Annotated[int, Field(ge=1)],
+    day: Day,
+    hour: Hour,
+    people: Annotated[int, Field(ge=1, description="How many people will attend.")],
 ) -> list[dict]:
-    """Find meeting rooms that are free at a given day and hour and fit the group."""
+    """Find meeting rooms that are free for one hour and big enough for the group.
+
+    Use this when someone needs a room, and always before book_room.
+    Returns each room's id, name and capacity. An empty list means nothing suitable is free.
+    It checks one start hour at a time and knows nothing about equipment such as screens.
+    """
     async with httpx2.AsyncClient(base_url=API_URL) as api:
         response = await api.get(
             "/rooms/available",
@@ -31,8 +40,14 @@ async def find_available_rooms(
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
-async def list_bookings(day: date | None = None) -> list[dict]:
-    """List every meeting room with its bookings. Give a day to see only that day."""
+async def list_bookings(day: Day | None = None) -> list[dict]:
+    """List every meeting room with its existing bookings (day, start hour and title).
+
+    Use this to see the schedule or check whether a booking exists.
+    Give a day to see only that day, or leave it out to see all bookings.
+    To find a free room for a group, use find_available_rooms instead.
+    It does not show who made a booking.
+    """
     params = {"day": day.isoformat()} if day else {}
     async with httpx2.AsyncClient(base_url=API_URL) as api:
         response = await api.get("/bookings", params=params)
@@ -42,12 +57,17 @@ async def list_bookings(day: date | None = None) -> list[dict]:
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
 async def book_room(
-    room_id: str,
-    day: date,
-    hour: Annotated[int, Field(ge=0, le=23)],
-    title: Annotated[str, Field(min_length=1)],
+    room_id: Annotated[str, Field(description="The room's id from find_available_rooms, for example shannon.")],
+    day: Day,
+    hour: Hour,
+    title: Annotated[str, Field(min_length=1, description="What the meeting is about.")],
 ) -> dict:
-    """Book a meeting room for one hour. Get the room_id from find_available_rooms."""
+    """Book a meeting room for one hour, starting on the hour.
+
+    Use this only when someone asks to book, after getting the room_id from find_available_rooms.
+    For a longer meeting, book each hour separately.
+    It cannot cancel or change a booking, and it does not send invitations.
+    """
     try:
         async with httpx2.AsyncClient(base_url=API_URL) as api:
             response = await api.post(
