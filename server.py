@@ -1,5 +1,6 @@
 """The rooms MCP server: lets Claude use the booking system in fake_api.py."""
 
+import asyncio
 import logging
 import sqlite3
 import sys
@@ -10,7 +11,7 @@ from pathlib import Path
 from typing import Annotated
 
 import httpx2
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
@@ -22,6 +23,10 @@ EVENTS_DB = Path(__file__).with_name("events.db")
 
 mcp = MCPServer("rooms")
 logger = logging.getLogger("rooms")
+
+# The pretend tablets outside the meeting rooms, and how long each install takes.
+TABLET_COUNT = 5
+SECONDS_PER_TABLET = 3
 
 # Input types shared by the tools. Claude reads each description.
 Day = Annotated[date, Field(description="Date as YYYY-MM-DD, for example 2027-03-02.")]
@@ -172,6 +177,24 @@ def list_events() -> list[dict]:
         {"event_id": id, "name": name, "rooms": [room for event, room in rooms if event == id]}
         for id, name in events
     ]
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
+async def install_on_tablets(
+    version: Annotated[str, Field(min_length=1, description="App version to install, for example 2.1.")],
+    ctx: Context,
+) -> str:
+    """Install a version of the booking app on all the meeting room tablets.
+
+    Use this only when someone asks to update the tablets. It takes about 15 seconds.
+    It always updates every tablet: it cannot update just one.
+    This is a practice tool, so it only pretends to install.
+    """
+    for tablet in range(1, TABLET_COUNT + 1):
+        await asyncio.sleep(SECONDS_PER_TABLET)  # Stands in for the real install.
+        # Each update restarts Claude Code's idle timer, so it doesn't give up on us.
+        await ctx.report_progress(tablet, TABLET_COUNT, f"{tablet} of {TABLET_COUNT} tablets done")
+    return f"Version {version} is installed on all {TABLET_COUNT} tablets (pretend install)."
 
 
 @mcp.resource("agenda://spring-workshop", mime_type="text/markdown")
