@@ -1,6 +1,7 @@
 """The rooms MCP server: lets Claude use the booking system in fake_api.py."""
 
 import logging
+import sys
 from datetime import date
 from typing import Annotated
 
@@ -132,6 +133,10 @@ def book_team_meeting(day: str, time: str) -> str:
 
 
 if __name__ == "__main__":
-    # Uses stdio: Claude starts this file and talks to it through stdin/stdout,
-    # so never print() here. It would corrupt the messages.
-    mcp.run()
+    if "--http" in sys.argv:
+        # Runs by itself at http://localhost:8000/mcp, and apps connect to that URL.
+        mcp.run(transport="streamable-http")
+    else:
+        # Uses stdio: Claude starts this file and talks to it through stdin/stdout,
+        # so never print() here. It would corrupt the messages.
+        mcp.run()
