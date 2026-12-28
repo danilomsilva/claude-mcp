@@ -27,7 +27,7 @@ Hands-on route through the Claude Academy course [Build an MCP server](https://a
 
 ## Module 3: Add resources and prompts
 
-- [ ] **7. [Tool, resource or prompt?](https://academy.claude.com/courses/build-an-mcp-server/choose-a-tool-a-resource-or-a-prompt)** Sort a list of features into the right type
+- [x] **7. [Tool, resource or prompt?](https://academy.claude.com/courses/build-an-mcp-server/choose-a-tool-a-resource-or-a-prompt)** Sort a list of features into the right type
 - [ ] **8. [Add a resource](https://academy.claude.com/courses/build-an-mcp-server/add-a-resource)** Expose a workshop agenda that people attach with `@`
 - [ ] **9. [Add a prompt](https://academy.claude.com/courses/build-an-mcp-server/add-a-prompt)** Create `book_team_meeting`, run with `/`
 - [ ] Mini-quiz 3
