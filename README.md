@@ -15,7 +15,7 @@ Hands-on route through the Claude Academy course [Build an MCP server](https://a
 
 - [x] **1. [API, CLI or MCP?](https://academy.claude.com/courses/build-an-mcp-server/choose-how-claude-reaches-your-system)** Decide which fits three short scenarios
 - [x] **2. [Build tools around tasks](https://academy.claude.com/courses/build-an-mcp-server/turn-an-apis-operations-into-tools)** Write `find_available_rooms` (read) and `book_room` (write) in `server.py`
-- [ ] **3. [Test with the MCP Inspector](https://academy.claude.com/courses/build-an-mcp-server/test-a-server-in-the-inspector)** Call both tools, then break one on purpose and diagnose it
+- [x] **3. [Test with the MCP Inspector](https://academy.claude.com/courses/build-an-mcp-server/test-a-server-in-the-inspector)** Call both tools, then break one on purpose and diagnose it
 - [ ] **4. [Add it to Claude Code](https://academy.claude.com/courses/build-an-mcp-server/add-a-server-to-claude-code)** Connect the server and compare `local`, `user` and `project` scopes
 - [ ] Mini-quiz 1
 
