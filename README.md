@@ -9,7 +9,7 @@ Hands-on route through the Claude Academy course [Build an MCP server](https://a
 ## Setup
 
 - [x] Create a Python virtual environment and install `mcp[cli]`
-- [ ] Create a small fake rooms API with test data, so there is something to connect to
+- [x] Create a small fake rooms API with test data, so there is something to connect to
 
 ## Module 1: Build your first MCP server
 
