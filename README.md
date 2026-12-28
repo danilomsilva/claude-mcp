@@ -36,7 +36,7 @@ Hands-on route through the Claude Academy course [Build an MCP server](https://a
 
 - [x] **10. [Give it a URL](https://academy.claude.com/courses/build-an-mcp-server/run-a-server-over-http)** Run over Streamable HTTP at `http://localhost:8000/mcp`
 - [x] **11. [Choose a sign-in option](https://academy.claude.com/courses/build-an-mcp-server/choose-how-people-sign-in)** Compare no sign-in, API key and OAuth
-- [ ] **12. [Pass data between tools](https://academy.claude.com/courses/build-an-mcp-server/keep-state-without-a-session)** Return an `event_id` from `create_event` and use it in `add_room`
+- [x] **12. [Pass data between tools](https://academy.claude.com/courses/build-an-mcp-server/keep-state-without-a-session)** Return an `event_id` from `create_event` and use it in `add_room`
 - [ ] **13. [Handle long-running tools](https://academy.claude.com/courses/build-an-mcp-server/report-progress-from-a-long-running-tool)** Report progress so the call does not time out
 - [ ] Mini-quiz 4
 
