@@ -121,6 +121,16 @@ async def spring_workshop_agenda() -> str:
         return response.text
 
 
+@mcp.prompt()
+def book_team_meeting(day: str) -> str:
+    """Book the usual team meeting. Give the day as YYYY-MM-DD, for example 2027-03-01."""
+    return (
+        f"Find a meeting room for 8 people on {day} at 10:00 and book it for one hour "
+        'with the title "Team meeting". If several rooms are free, choose the smallest one that fits. '
+        "If none is free, don't book anything: tell me, and suggest another time that day."
+    )
+
+
 if __name__ == "__main__":
     # Uses stdio: Claude starts this file and talks to it through stdin/stdout,
     # so never print() here. It would corrupt the messages.
