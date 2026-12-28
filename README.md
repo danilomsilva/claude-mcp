@@ -44,4 +44,4 @@ Hands-on route through the Claude Academy course [Build an MCP server](https://a
 
 - [ ] Full practice quiz covering all 13 lessons
 - [ ] Review the weak spots
-- [ ] Pass the [course quiz](https://academy.claude.com/courses/build-an-mcp-server/course-quiz)
+- [x] Pass the [course quiz](https://academy.claude.com/courses/build-an-mcp-server/course-quiz)
