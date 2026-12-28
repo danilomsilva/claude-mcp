@@ -22,7 +22,7 @@ Hands-on route through the Claude Academy course [Build an MCP server](https://a
 ## Module 2: Help Claude use your tools
 
 - [x] **5. [Write tool descriptions](https://academy.claude.com/courses/build-an-mcp-server/write-a-tool-description)** Say what each tool does, when to use it and what it cannot do
-- [ ] **6. [Write error messages](https://academy.claude.com/courses/build-an-mcp-server/return-errors-claude-can-act-on)** Use `ToolError` to say what went wrong and what to do next
+- [x] **6. [Write error messages](https://academy.claude.com/courses/build-an-mcp-server/return-errors-claude-can-act-on)** Use `ToolError` to say what went wrong and what to do next
 - [ ] Mini-quiz 2
 
 ## Module 3: Add resources and prompts
