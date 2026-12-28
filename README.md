@@ -1,47 +1,92 @@
-# Build an MCP server: learn by building
+# Rooms MCP server
 
-Hands-on route through the Claude Academy course [Build an MCP server](https://academy.claude.com/courses/build-an-mcp-server) (13 lessons plus a quiz).
+A small [MCP](https://modelcontextprotocol.io) server in Python that lets Claude find and book meeting rooms.
 
-**What we build:** `rooms`, a Python MCP server that lets staff find and book meeting rooms by asking Claude.
+Ask *"Find me a room for 6 people on 2 March 2027 at 10:00 and book it"*, and Claude picks the right tools and does it.
 
-**How each step works:** build a small piece, run it, note the rule to remember, then tick the box. Each module ends with a mini-quiz.
+It's a learning project, so the booking system behind it is a small fake API with made-up rooms.
 
-## Setup
+```
+Claude  →  server.py (MCP server)  →  fake_api.py (booking system)
+```
 
-- [x] Create a Python virtual environment and install `mcp[cli]`
-- [x] Create a small fake rooms API with test data, so there is something to connect to
+## What it offers
 
-## Module 1: Build your first MCP server
+| Type | Name | What it does |
+|---|---|---|
+| Tool | `find_available_rooms` | Finds free rooms that fit the group |
+| Tool | `list_bookings` | Shows every room and its bookings |
+| Tool | `book_room` | Books a room for one hour |
+| Tool | `create_event` | Creates an event and returns its `event_id` |
+| Tool | `add_room` | Links a room to an event |
+| Tool | `list_events` | Lists events, so Claude can find an `event_id` again |
+| Tool | `install_on_tablets` | Pretends to run a slow job, with progress updates |
+| Resource | `agenda://spring-workshop` | A workshop agenda to attach to a chat |
+| Prompt | `book_team_meeting` | A saved request to book a team meeting |
 
-- [x] **1. [API, CLI or MCP?](https://academy.claude.com/courses/build-an-mcp-server/choose-how-claude-reaches-your-system)** Decide which fits three short scenarios
-- [x] **2. [Build tools around tasks](https://academy.claude.com/courses/build-an-mcp-server/turn-an-apis-operations-into-tools)** Write `find_available_rooms` (read) and `book_room` (write) in `server.py`
-- [x] **3. [Test with the MCP Inspector](https://academy.claude.com/courses/build-an-mcp-server/test-a-server-in-the-inspector)** Call both tools, then break one on purpose and diagnose it
-- [x] **4. [Add it to Claude Code](https://academy.claude.com/courses/build-an-mcp-server/add-a-server-to-claude-code)** Connect the server and compare `local`, `user` and `project` scopes
-- [x] Mini-quiz 1
+## Run it
 
-## Module 2: Help Claude use your tools
+You need [uv](https://docs.astral.sh/uv/) and [Claude Code](https://claude.com/claude-code). The commands below are for Windows PowerShell.
 
-- [x] **5. [Write tool descriptions](https://academy.claude.com/courses/build-an-mcp-server/write-a-tool-description)** Say what each tool does, when to use it and what it cannot do
-- [x] **6. [Write error messages](https://academy.claude.com/courses/build-an-mcp-server/return-errors-claude-can-act-on)** Use `ToolError` to say what went wrong and what to do next
-- [x] Mini-quiz 2
+**1. Install**
 
-## Module 3: Add resources and prompts
+```powershell
+git clone https://github.com/danilomsilva/claude-mcp.git
+cd claude-mcp
+uv venv --python 3.12
+uv pip install -r requirements.txt
+```
 
-- [x] **7. [Tool, resource or prompt?](https://academy.claude.com/courses/build-an-mcp-server/choose-a-tool-a-resource-or-a-prompt)** Sort a list of features into the right type
-- [x] **8. [Add a resource](https://academy.claude.com/courses/build-an-mcp-server/add-a-resource)** Expose a workshop agenda that people attach with `@`
-- [x] **9. [Add a prompt](https://academy.claude.com/courses/build-an-mcp-server/add-a-prompt)** Create `book_team_meeting`, run with `/`
-- [x] Mini-quiz 3
+**2. Start the fake booking system, and leave it running**
 
-## Module 4: Host it for others
+```powershell
+.\.venv\Scripts\python.exe fake_api.py
+```
 
-- [x] **10. [Give it a URL](https://academy.claude.com/courses/build-an-mcp-server/run-a-server-over-http)** Run over Streamable HTTP at `http://localhost:8000/mcp`
-- [x] **11. [Choose a sign-in option](https://academy.claude.com/courses/build-an-mcp-server/choose-how-people-sign-in)** Compare no sign-in, API key and OAuth
-- [x] **12. [Pass data between tools](https://academy.claude.com/courses/build-an-mcp-server/keep-state-without-a-session)** Return an `event_id` from `create_event` and use it in `add_room`
-- [x] **13. [Handle long-running tools](https://academy.claude.com/courses/build-an-mcp-server/report-progress-from-a-long-running-tool)** Report progress so the call does not time out
-- [x] Mini-quiz 4
+**3. In a second terminal, start Claude Code in the project folder**
 
-## Finish
+```powershell
+claude
+```
 
-- [ ] Full practice quiz covering all 13 lessons
-- [ ] Review the weak spots
-- [x] Pass the [course quiz](https://academy.claude.com/courses/build-an-mcp-server/course-quiz)
+Approve the `rooms` server when asked. It's already set up in `.mcp.json`, and Claude Code starts it for you.
+
+On macOS or Linux, use `.venv/bin/python` instead of `.venv/Scripts/python.exe`, in `.mcp.json` too.
+
+## Try it
+
+- "Which rooms are free for 6 people on 2 March 2027 at 14:00?"
+- "Show me all rooms and when they're booked."
+- "Create an event called Spring workshop and add the Boyne and Shannon rooms."
+- `@rooms:agenda://spring-workshop what time is lunch?`
+- `/rooms:book_team_meeting 2027-03-01 14:00`
+
+Bookings are kept in memory, so restarting `fake_api.py` clears them. Events are saved in a local `events.db` file.
+
+## Other ways to run the server
+
+**Test the tools by hand with the MCP Inspector** (needs Node.js):
+
+```powershell
+npx @modelcontextprotocol/inspector .\.venv\Scripts\python.exe server.py
+```
+
+**Run it at a URL with Streamable HTTP:**
+
+```powershell
+.\.venv\Scripts\python.exe server.py --http
+claude mcp add --transport http rooms-http http://localhost:8000/mcp   # in another terminal
+```
+
+The server has no sign-in, so add that before hosting it anywhere public.
+
+## What it demonstrates
+
+- **Separate read and write tools**, so lookups can be always allowed while bookings still need approval
+- **Descriptions written for Claude**, including what each tool can't do
+- **Errors Claude can act on**, such as not retrying a booking that may have gone through
+- **Input limits in the type hints**, so bad values are refused before any code runs
+- **Passing an ID between tools**, so Claude can pick up an event in a later chat
+- **Progress updates**, so slow tools don't time out
+
+Built while taking Claude Academy's [Build an MCP server](https://academy.claude.com/courses/build-an-mcp-server) course.
