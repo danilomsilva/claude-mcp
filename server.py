@@ -30,6 +30,16 @@ async def find_available_rooms(
         return response.json()
 
 
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+async def list_bookings(day: date | None = None) -> list[dict]:
+    """List every meeting room with its bookings. Give a day to see only that day."""
+    params = {"day": day.isoformat()} if day else {}
+    async with httpx2.AsyncClient(base_url=API_URL) as api:
+        response = await api.get("/bookings", params=params)
+        response.raise_for_status()
+        return response.json()
+
+
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
 async def book_room(
     room_id: str,

@@ -55,9 +55,24 @@ async def create_booking(request: Request) -> JSONResponse:
     return JSONResponse({"room_id": room_id, "day": day, "hour": hour, "title": title}, status_code=201)
 
 
+async def list_bookings(request: Request) -> JSONResponse:
+    """GET /bookings, or GET /bookings?day=2027-03-02 for one day"""
+    wanted_day = request.query_params.get("day")
+    result = []
+    for room in ROOMS.values():
+        booked = [
+            {"day": day, "hour": hour, "title": title}
+            for (room_id, day, hour), title in sorted(bookings.items())
+            if room_id == room["id"] and wanted_day in (None, day)
+        ]
+        result.append({**room, "bookings": booked})
+    return JSONResponse(result)
+
+
 app = Starlette(
     routes=[
         Route("/rooms/available", available_rooms),
+        Route("/bookings", list_bookings, methods=["GET"]),
         Route("/bookings", create_booking, methods=["POST"]),
     ]
 )
