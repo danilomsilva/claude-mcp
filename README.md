@@ -6,8 +6,12 @@ Ask *"Find me a room for 6 people on 2 March 2027 at 10:00 and book it"*, and Cl
 
 It's a learning project, so the booking system behind it is a small fake API with made-up rooms.
 
-```
-Claude  →  server.py (MCP server)  →  fake_api.py (booking system)
+```mermaid
+flowchart LR
+    you([You]) <--> claude["Claude Code<br/>(MCP client built in)"]
+    claude <-->|"MCP over stdio or HTTP"| server["server.py<br/>(MCP server)"]
+    server <-->|HTTP| api["fake_api.py<br/>(booking system)"]
+    server <--> db[("events.db<br/>(events)")]
 ```
 
 ## What it offers
@@ -23,6 +27,32 @@ Claude  →  server.py (MCP server)  →  fake_api.py (booking system)
 | Tool | `install_on_tablets` | Pretends to run a slow job, with progress updates |
 | Resource | `agenda://spring-workshop` | A workshop agenda to attach to a chat |
 | Prompt | `book_team_meeting` | A saved request to book a team meeting |
+
+## How a booking works
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant Claude as Claude Code
+    participant Server as server.py
+    participant API as fake_api.py
+
+    You->>Claude: Find me a room for 6 people and book it
+    Claude->>Server: find_available_rooms
+    Server->>API: GET /rooms/available
+    API-->>Server: Free rooms
+    Server-->>Claude: Each room's id, name and capacity
+    Claude->>Server: book_room
+    Server->>API: POST /bookings
+    alt The room is still free
+        API-->>Server: Booking confirmed
+        Server-->>Claude: The booking
+        Claude-->>You: Your room is booked
+    else Someone else has just booked it
+        API-->>Server: 409 Conflict
+        Server-->>Claude: Error that says to pick another room
+    end
+```
 
 ## Run it
 
